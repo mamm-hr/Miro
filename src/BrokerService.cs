@@ -88,14 +88,8 @@ public class BrokerService : BackgroundService
         finally
         {
             lock(_clientsLock)
-            {
                 _clients.Remove( client );
-            }
-            try
-            {
-                client.Close();
-            }
-            catch { }
+            try { client.Close(); } catch { }
             _logger.LogInformation( "Client {Client} disconnected", remoteEndPoint );
         }
     }
@@ -104,9 +98,7 @@ public class BrokerService : BackgroundService
     {
         TcpClient[] targets;
         lock(_clientsLock)
-        {
             targets = _clients.Where( c => c != sender ).ToArray();
-        }
 
         foreach(var client in targets)
         {
@@ -118,14 +110,8 @@ public class BrokerService : BackgroundService
             {
                 _logger.LogError( ex, "Error sending to {Client}", client.Client.RemoteEndPoint );
                 lock(_clientsLock)
-                {
                     _clients.Remove( client );
-                }
-                try
-                {
-                    client.Close();
-                }
-                catch { }
+                try { client.Close(); } catch { }
             }
         }
     }
