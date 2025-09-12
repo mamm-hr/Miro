@@ -117,6 +117,15 @@ public class BrokerService : BackgroundService
             catch(Exception ex)
             {
                 _logger.LogError( ex, "Error sending to {Client}", client.Client.RemoteEndPoint );
+                lock(_clientsLock)
+                {
+                    _clients.Remove( client );
+                }
+                try
+                {
+                    client.Close();
+                }
+                catch { }
             }
         }
     }
