@@ -6,15 +6,20 @@ using Microsoft.Extensions.Options;
 
 public class BrokerService : BackgroundService
 {
+    private const int MIN_BUFFER_SIZE = 1024;
+    private const int MAX_BUFFER_SIZE = 65536;
+
     private readonly ILogger<BrokerService> _logger;
     private readonly IOptions<BrokerOptions> _options;
-    private readonly List<TcpClient> _clients = new();
+    private readonly List<TcpClient> _clients = [];
     private readonly object _clientsLock = new();
+    private readonly int _bufferSize;
 
     public BrokerService( ILogger<BrokerService> logger, IOptions<BrokerOptions> options )
     {
         _logger = logger;
         _options = options;
+        _bufferSize = Math.Clamp( options.Value.BufferSize, MIN_BUFFER_SIZE, MAX_BUFFER_SIZE );
     }
 
     protected override async Task ExecuteAsync( CancellationToken stoppingToken )
@@ -63,7 +68,7 @@ public class BrokerService : BackgroundService
 
     private async Task HandleClientAsync( TcpClient client, CancellationToken ct )
     {
-        var buffer = new byte[4096];
+        var buffer = new byte[_bufferSize];
         var remoteEndPoint = client.Client.RemoteEndPoint;
         try
         {
@@ -72,9 +77,7 @@ public class BrokerService : BackgroundService
             {
                 var read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), ct);
                 if(read == 0)
-                {
                     break;
-                }
                 await BroadcastAsync( buffer, read, client, ct );
             }
         }
