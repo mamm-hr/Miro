@@ -1,2 +1,16 @@
 # Miro
+
 Utility for mirroring network traffic.
+
+This tool acts as a simple TCP connection broker similar to `ncat --broker --listen`.
+It accepts multiple clients and relays any data received from one client to all
+other connected clients.
+
+## Usage
+
+```
+dotnet run -- --bindAddress 0.0.0.0 --port 9000
+```
+
+When executed on Windows with proper service registration, the application can
+run as a Windows Service as well as a console application.
