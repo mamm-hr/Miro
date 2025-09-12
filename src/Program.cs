@@ -11,9 +11,11 @@ builder.Services
     .ValidateOnStart();
 
 builder.Services.AddHostedService<BrokerService>();
+
+var serviceName = builder.Configuration.GetValue<string>("name", "MiroBroker");
 builder.Services.AddWindowsService(options =>
 {
-    options.ServiceName = "MiroBroker";
+    options.ServiceName = serviceName;
 });
 
 var host = builder.Build();
