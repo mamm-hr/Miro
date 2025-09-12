@@ -64,6 +64,7 @@ public class BrokerService : BackgroundService
     private async Task HandleClientAsync( TcpClient client, CancellationToken ct )
     {
         var buffer = new byte[4096];
+        var remoteEndPoint = client.Client.RemoteEndPoint;
         try
         {
             using var stream = client.GetStream();
@@ -92,7 +93,7 @@ public class BrokerService : BackgroundService
                 client.Close();
             }
             catch { }
-            _logger.LogInformation( "Client {Client} disconnected", client.Client.RemoteEndPoint );
+            _logger.LogInformation( "Client {Client} disconnected", remoteEndPoint );
         }
     }
 
