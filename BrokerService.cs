@@ -10,112 +10,110 @@ public class BrokerService : BackgroundService
     private readonly IOptions<BrokerOptions> _options;
     private readonly List<TcpClient> _clients = new();
     private readonly object _clientsLock = new();
-    private TcpListener? _listener;
 
-    public BrokerService(ILogger<BrokerService> logger, IOptions<BrokerOptions> options)
+    public BrokerService( ILogger<BrokerService> logger, IOptions<BrokerOptions> options )
     {
         _logger = logger;
         _options = options;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync( CancellationToken stoppingToken )
     {
         var opts = _options.Value;
         var ip = IPAddress.Parse(opts.BindAddress);
-        _listener = new TcpListener(ip, opts.Port);
-        _listener.Start();
-        _logger.LogInformation("Listening on {Address}:{Port}", opts.BindAddress, opts.Port);
+        var listener = new TcpListener( ip, opts.Port );
+        listener.Start();
+        _logger.LogInformation( "Listening on {Address}:{Port}", opts.BindAddress, opts.Port );
 
         try
         {
-            while (!stoppingToken.IsCancellationRequested)
+            while(!stoppingToken.IsCancellationRequested)
             {
-                var client = await _listener.AcceptTcpClientAsync(stoppingToken);
-                _logger.LogInformation("Client {Client} connected", client.Client.RemoteEndPoint);
-                lock (_clientsLock)
+                var client = await listener.AcceptTcpClientAsync(stoppingToken);
+                _logger.LogInformation( "Client {Client} connected", client.Client.RemoteEndPoint );
+                lock(_clientsLock)
                 {
-                    _clients.Add(client);
+                    _clients.Add( client );
                 }
-                _ = HandleClientAsync(client, stoppingToken);
+                _ = HandleClientAsync( client, stoppingToken );
             }
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        catch(OperationCanceledException) when(stoppingToken.IsCancellationRequested)
         {
             // expected during shutdown
         }
+        finally
+        {
+            try
+            {
+                try { listener.Stop(); } catch { }
+                lock(_clientsLock)
+                {
+                    foreach(var client in _clients)
+                        try { client.Close(); } catch { }
+                    _clients.Clear();
+                }
+            }
+            catch(Exception ex)
+            {
+                _logger.LogError( ex, "Error during shutdown" );
+            }
+        }
     }
 
-    private async Task HandleClientAsync(TcpClient client, CancellationToken ct)
+    private async Task HandleClientAsync( TcpClient client, CancellationToken ct )
     {
         var buffer = new byte[4096];
         try
         {
             using var stream = client.GetStream();
-            while (!ct.IsCancellationRequested)
+            while(!ct.IsCancellationRequested)
             {
                 var read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), ct);
-                if (read == 0)
+                if(read == 0)
                 {
                     break;
                 }
-                await BroadcastAsync(buffer, read, client, ct);
+                await BroadcastAsync( buffer, read, client, ct );
             }
         }
-        catch (Exception ex)
+        catch(Exception ex)
         {
-            _logger.LogError(ex, "Error with client {Client}", client.Client.RemoteEndPoint);
+            _logger.LogError( ex, "Error with client {Client}", client.Client.RemoteEndPoint );
         }
         finally
         {
-            lock (_clientsLock)
+            lock(_clientsLock)
             {
-                _clients.Remove(client);
+                _clients.Remove( client );
             }
             try
             {
                 client.Close();
             }
             catch { }
-            _logger.LogInformation("Client {Client} disconnected", client.Client.RemoteEndPoint);
+            _logger.LogInformation( "Client {Client} disconnected", client.Client.RemoteEndPoint );
         }
     }
 
-    private async Task BroadcastAsync(byte[] buffer, int count, TcpClient sender, CancellationToken ct)
+    private async Task BroadcastAsync( byte[] buffer, int count, TcpClient sender, CancellationToken ct )
     {
         TcpClient[] targets;
-        lock (_clientsLock)
+        lock(_clientsLock)
         {
-            targets = _clients.Where(c => c != sender).ToArray();
+            targets = _clients.Where( c => c != sender ).ToArray();
         }
 
-        foreach (var client in targets)
+        foreach(var client in targets)
         {
             try
             {
-                await client.GetStream().WriteAsync(buffer.AsMemory(0, count), ct);
+                await client.GetStream().WriteAsync( buffer.AsMemory( 0, count ), ct );
             }
-            catch (Exception ex)
+            catch(Exception ex)
             {
-                _logger.LogError(ex, "Error sending to {Client}", client.Client.RemoteEndPoint);
+                _logger.LogError( ex, "Error sending to {Client}", client.Client.RemoteEndPoint );
             }
         }
-    }
-
-    public override Task StopAsync(CancellationToken cancellationToken)
-    {
-        _listener?.Stop();
-        lock (_clientsLock)
-        {
-            foreach (var client in _clients)
-            {
-                try
-                {
-                    client.Close();
-                }
-                catch { }
-            }
-            _clients.Clear();
-        }
-        return base.StopAsync(cancellationToken);
     }
 }
