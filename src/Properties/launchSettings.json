@@ -2,7 +2,7 @@
   "profiles": {
     "Miro": {
       "commandName": "Project",
-      "commandLineArgs": "--bindAddress 127.0.0.1 --port 9000 --bufferSize 8192"
+      "commandLineArgs": "--bindAddress 127.0.0.1 --port 9000 --bufferSize 1"
     }
   }
 }

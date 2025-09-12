@@ -6,9 +6,6 @@ using Microsoft.Extensions.Options;
 
 public class BrokerService : BackgroundService
 {
-    private const int MIN_BUFFER_SIZE = 16;
-    private const int MAX_BUFFER_SIZE = 65536;
-
     private readonly ILogger<BrokerService> _logger;
     private readonly IOptions<BrokerOptions> _options;
     private readonly List<TcpClient> _clients = [];
@@ -19,7 +16,7 @@ public class BrokerService : BackgroundService
     {
         _logger = logger;
         _options = options;
-        _bufferSize = Math.Clamp( options.Value.BufferSize, MIN_BUFFER_SIZE, MAX_BUFFER_SIZE );
+        _bufferSize = Math.Clamp( options.Value.BufferSize, BrokerOptions.MIN_BUFFER_SIZE, BrokerOptions.MAX_BUFFER_SIZE );
     }
 
     protected override async Task ExecuteAsync( CancellationToken stoppingToken )
