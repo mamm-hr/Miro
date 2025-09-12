@@ -1,0 +1,38 @@
+<!-- Template for this file is in Project > Add New Item > branch General > MSBuld Directory.Build.props file. -->
+<!--
+	Literature:
+		https://aka.ms/dotnet/msbuild/customize
+		https://learn.microsoft.com/en-us/visualstudio/msbuild/property-functions
+		https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory
+		https://learn.microsoft.com/en-us/visualstudio/msbuild/msbuild-reserved-and-well-known-properties
+		https://learn.microsoft.com/en-us/cpp/build/reference/common-macros-for-build-commands-and-properties
+		https://stackoverflow.com/questions/60647277/visual-studio-change-nugets-output-directory-for-temporary-files
+		https://stackoverflow.com/questions/45575280/msbuild-nuget-restoreoutputpath-how-to-make-it-work
+		https://learn.microsoft.com/en-us/dotnet/standard/frameworks (Target frameworks in SDK-style projects)
+		https://blog.taditdash.com/how-to-use-the-new-simplified-output-path-feature-in-net-8
+		https://github.com/dotnet/wpf/issues/2930 (_wpftmp)
+-->
+<Project>
+
+	<PropertyGroup>
+
+		<!-- Variable to be used as a value of TargetFramework property in projects targeting .NET (Core). -->
+		<NetCoreAppCurrent>net8.0</NetCoreAppCurrent>
+
+		<!-- Property that specifies a single directory into which all build artifacts from all projects will be placed:
+		binaries, intermediates, NuGet packages, etc. The environment variable should be set to something like 'E:\Out'
+		or some such. This is an MSBuild well-known property that is used by OutputPath, IntermediateOutputPath,
+		PublishDir, and PackageOutputPath. -->
+		<ArtifactsPath>$([System.IO.Path]::Combine('$(MAMM_BUILD_ARTIFACTS)', '$(Platform)'))</ArtifactsPath>
+
+		<!-- Property to opt in to the centralized output path structure available from .NET 8. This is an MSBuild
+		well-known property. Search for ArtifactsPivots as well for more information. -->
+		<ArtifactsOutput>true</ArtifactsOutput>
+
+		<!-- Property that specifies root part of path for referencing artifacts. -->
+		<PlatformArtifactsRefPath>$([System.IO.Path]::Combine('$(MAMM_BUILD_ARTIFACTS)', '$(Platform)', 'bin'))</PlatformArtifactsRefPath>
+		<AnyCPUArtifactsRefPath>$([System.IO.Path]::Combine('$(MAMM_BUILD_ARTIFACTS)', 'AnyCPU', 'bin'))</AnyCPUArtifactsRefPath>
+
+	</PropertyGroup>
+
+</Project>

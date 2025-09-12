@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 public class BrokerService : BackgroundService
 {
-    private const int MIN_BUFFER_SIZE = 1024;
+    private const int MIN_BUFFER_SIZE = 16;
     private const int MAX_BUFFER_SIZE = 65536;
 
     private readonly ILogger<BrokerService> _logger;

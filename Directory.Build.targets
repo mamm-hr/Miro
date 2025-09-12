@@ -1,0 +1,54 @@
+<!-- Template for this file is in Project > Add New Item > branch General > MSBuld Directory.Build.targets file. -->
+<!--
+	Literature:
+		https://aka.ms/dotnet/msbuild/customize
+		https://learn.microsoft.com/en-us/visualstudio/msbuild/property-functions
+		https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory
+		https://learn.microsoft.com/en-us/visualstudio/msbuild/msbuild-reserved-and-well-known-properties
+		https://learn.microsoft.com/en-us/cpp/build/reference/common-macros-for-build-commands-and-properties
+		https://stackoverflow.com/questions/60647277/visual-studio-change-nugets-output-directory-for-temporary-files
+		https://stackoverflow.com/questions/45575280/msbuild-nuget-restoreoutputpath-how-to-make-it-work
+		https://learn.microsoft.com/en-us/dotnet/standard/frameworks (Target frameworks in SDK-style projects)
+		https://blog.taditdash.com/how-to-use-the-new-simplified-output-path-feature-in-net-8
+		https://github.com/dotnet/wpf/issues/2930 (_wpftmp)
+-->
+<Project>
+
+	<!-- Verifies that the environment variables we rely on later on are all set-up. -->
+	<Target Name="VerifyMammEnvironment" BeforeTargets="Build">
+		<Error Condition="$(MAMM_BUILD_ARTIFACTS) == ''" Text="MAMM_BUILD_ARTIFACTS environment variable is not set."/>
+		<Error Condition="!Exists($(MAMM_BUILD_ARTIFACTS))" Text="Directory specified by the MAMM_BUILD_ARTIFACTS environment variable ('$(MAMM_BUILD_ARTIFACTS)') does not exist."/>
+		<Error Condition="$(MAMM_TEST_RESULTS) == ''" Text="MAMM_TEST_RESULTS environment variable is not set."/>
+		<Error Condition="!Exists($([System.IO.Path]::GetDirectoryName('$(MAMM_TEST_RESULTS)')))" Text="Directory parent specified by the MAMM_TEST_RESULTS environment variable ('$(MAMM_TEST_RESULTS)') does not exist."/>
+	</Target>
+
+	<!-- References DLL's in the artifacts directory. The DLL's should be listed in the project file using
+	ArtifactReference item. This will reference the artifact built for the same platform if it exists, and if doesn't,
+	it will try to reference the artifact built for anycpu platform. If none exist, it will reference the platform
+	build, and the reference will bi marked by an exclamation point in the Solution Explorer. -->
+	<!-- Use Private metadata to select wether the referenced artifact is copied to the output directory. Default is
+	'false', i.e., it is not copied. -->
+	<ItemGroup>
+		<Reference Include="@(ArtifactReference)">
+			<_RelHintPath>%(Identity)\$(Configuration)\%(Identity).dll</_RelHintPath>
+			<_PlatformHintPath>$(PlatformArtifactsRefPath)\%(_RelHintPath)</_PlatformHintPath>
+			<_AnyCPUHintPath>$(AnyCPUArtifactsRefPath)\%(_RelHintPath)</_AnyCPUHintPath>
+			<HintPath Condition="Exists('%(_PlatformHintPath)') Or !Exists('%(_AnyCPUHintPath)')">%(_PlatformHintPath)</HintPath>
+			<HintPath Condition="!Exists('%(_PlatformHintPath)') And Exists('%(_AnyCPUHintPath)')">%(_AnyCPUHintPath)</HintPath>
+			<Private Condition="'' != '%(ArtifactReference.Private)'">%(ArtifactReference.Private)</Private>
+			<Private Condition="'' == '%(ArtifactReference.Private)'">false</Private>
+		</Reference>
+	</ItemGroup>
+
+	<!--
+		https://github.com/dotnet/wpf/issues/2930#issuecomment-654130569
+		Removes erroneus 'wpftmp' files leftover when directory for intermediate files is changed from defaults.
+	-->
+	<Target Name="RemoveWpfTemp" AfterTargets="Build">
+		<ItemGroup>
+			<WpfTempDirectories Include="$([System.IO.Directory]::GetDirectories('$(ArtifactsPath)\bin','$(MSBuildProjectName)_*_wpftmp'))"/>
+		</ItemGroup>
+		<RemoveDir Directories="@(WpfTempDirectories)" />
+	</Target>
+
+</Project>
