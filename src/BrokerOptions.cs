@@ -5,4 +5,11 @@ public class BrokerOptions
     public string BindAddress { get; set; } = "0.0.0.0";
     public int Port { get; set; } = 9000;
     public int BufferSize { get; set; } = 4096;
+    public string Name { get; set; } = "";
+    public string ServiceName { get => GetServiceName( this.Name ); }
+    public static string GetServiceName(string name)
+    {
+        ArgumentException.ThrowIfNullOrEmpty( name );
+        return $"MAMM_Miro_{name}";
+    }
 }
